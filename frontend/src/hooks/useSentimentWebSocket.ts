@@ -23,6 +23,14 @@ export function useSentimentWebSocket(
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let pingTimer: ReturnType<typeof setInterval> | null = null;
 
+    const handleLocalEvent = (e: Event) => {
+      const custom = e as CustomEvent<SentimentResult>;
+      if (custom.detail) {
+        onNewRef.current?.(custom.detail);
+      }
+    };
+    window.addEventListener("cs_b_g11_local_sentiment", handleLocalEvent);
+
     const connect = () => {
       if (!active) return;
       setStatus("connecting");
@@ -57,7 +65,7 @@ export function useSentimentWebSocket(
           if (!active) return;
           setStatus("disconnected");
           if (pingTimer) clearInterval(pingTimer);
-          reconnectTimer = setTimeout(connect, 4000);
+          reconnectTimer = setTimeout(connect, 15000);
         };
 
         ws.onerror = () => {
@@ -65,7 +73,7 @@ export function useSentimentWebSocket(
         };
       } catch {
         setStatus("disconnected");
-        reconnectTimer = setTimeout(connect, 4000);
+        reconnectTimer = setTimeout(connect, 15000);
       }
     };
 
@@ -73,6 +81,7 @@ export function useSentimentWebSocket(
 
     return () => {
       active = false;
+      window.removeEventListener("cs_b_g11_local_sentiment", handleLocalEvent);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pingTimer) clearInterval(pingTimer);
       wsRef.current?.close();

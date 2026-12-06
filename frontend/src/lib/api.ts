@@ -7,6 +7,16 @@ import type {
   SystemStatus,
   UserProfile,
 } from "@/types/sentiment";
+import {
+  analyzeCSVClientSide,
+  analyzeTextClientSide,
+  deleteLocalRecord,
+  fetchLiveClientSide,
+  getLocalHistory,
+  getLocalSummary,
+  getLocalSystemStatus,
+  localAuth,
+} from "@/lib/clientFallback";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -44,21 +54,41 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return res.json();
 }
 
+async function withFallback<T>(fn: () => Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    // Fall back to client-side mode when FastAPI backend is unreachable (e.g., GitHub Pages)
+    if (err instanceof TypeError) {
+      return await fallback();
+    }
+    throw err;
+  }
+}
+
 export const api = {
   analyzeText: (text: string, source = "manual_input") =>
-    request<SentimentResult>("/analyze/text", {
-      method: "POST",
-      body: JSON.stringify({ text, source }),
-    }),
+    withFallback(
+      () =>
+        request<SentimentResult>("/analyze/text", {
+          method: "POST",
+          body: JSON.stringify({ text, source }),
+        }),
+      () => analyzeTextClientSide(text, source)
+    ),
 
   analyzeCSV: (file: File, textColumn = "text") => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("text_column", textColumn);
-    return request<CSVUploadResponse>("/analyze/csv", {
-      method: "POST",
-      body: formData,
-    });
+    return withFallback(
+      () =>
+        request<CSVUploadResponse>("/analyze/csv", {
+          method: "POST",
+          body: formData,
+        }),
+      () => analyzeCSVClientSide(file, textColumn)
+    );
   },
 
   fetchLive: (
@@ -66,12 +96,20 @@ export const api = {
     query_or_url: string,
     limit = 10
   ) =>
-    request<LiveFetchResponse>("/analyze/live", {
-      method: "POST",
-      body: JSON.stringify({ source_type, query_or_url, limit }),
-    }),
+    withFallback(
+      () =>
+        request<LiveFetchResponse>("/analyze/live", {
+          method: "POST",
+          body: JSON.stringify({ source_type, query_or_url, limit }),
+        }),
+      () => fetchLiveClientSide(source_type, query_or_url, limit)
+    ),
 
-  getSummary: () => request<DashboardSummary>("/analytics/summary"),
+  getSummary: () =>
+    withFallback(
+      () => request<DashboardSummary>("/analytics/summary"),
+      () => getLocalSummary()
+    ),
 
   getHistory: (params: {
     page?: number;
@@ -88,25 +126,46 @@ export const api = {
     if (params.source && params.source !== "All") qs.set("source", params.source);
     if (params.language && params.language !== "All") qs.set("language", params.language);
     if (params.search) qs.set("search", params.search);
-    return request<HistoryResponse>(`/history?${qs.toString()}`);
+    return withFallback(
+      () => request<HistoryResponse>(`/history?${qs.toString()}`),
+      () => getLocalHistory(params)
+    );
   },
 
   deleteHistoryItem: (id: number) =>
-    request<{ status: string; id: number }>(`/history/${id}`, { method: "DELETE" }),
+    withFallback(
+      () => request<{ status: string; id: number }>(`/history/${id}`, { method: "DELETE" }),
+      () => {
+        deleteLocalRecord(id);
+        return { status: "deleted", id };
+      }
+    ),
 
-  getSystemStatus: () => request<SystemStatus>("/settings/status"),
+  getSystemStatus: () =>
+    withFallback(
+      () => request<SystemStatus>("/settings/status"),
+      () => getLocalSystemStatus()
+    ),
 
   register: (full_name: string, email: string, password: string) =>
-    request<{ access_token: string; user: UserProfile }>("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ full_name, email, password }),
-    }),
+    withFallback(
+      () =>
+        request<{ access_token: string; user: UserProfile }>("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ full_name, email, password }),
+        }),
+      () => localAuth("register", email, full_name)
+    ),
 
   login: (email: string, password: string) =>
-    request<{ access_token: string; user: UserProfile }>("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
+    withFallback(
+      () =>
+        request<{ access_token: string; user: UserProfile }>("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        }),
+      () => localAuth("login", email)
+    ),
 
   getMe: () => request<UserProfile>("/auth/me"),
 
