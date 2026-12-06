@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cs_b_g11_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: sentiment_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: cs_b_g11_backend
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql+psycopg2://postgres:postgrespassword@postgres:5432/sentiment_db
+      CORS_ORIGINS: http://localhost:3000
+      SECRET_KEY: change-me-in-production
+      ENABLE_LOCAL_TRANSFORMERS: "true"
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
