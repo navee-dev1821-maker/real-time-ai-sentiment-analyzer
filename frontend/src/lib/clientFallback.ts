@@ -12,29 +12,295 @@ import type {
 const STORAGE_KEY = "cs_b_g11_local_records_v1";
 const USERS_KEY = "cs_b_g11_local_users_v1";
 
-const POSITIVE_WORDS = new Set([
-  "good", "great", "excellent", "amazing", "awesome", "love", "loved", "loving",
-  "happy", "joy", "fantastic", "wonderful", "best", "brilliant", "success", "win",
-  "excited", "helpful", "fast", "clean", "impressive", "positive", "enjoy", "enjoyed",
-  "blazing", "accurate", "smooth", "perfect", "super", "nice", "thrilled", "outstanding",
-  "encanta", "bien", "genial", "superbe", "toll", "wunderbar",
+type EmotionName = "joy" | "anger" | "sadness" | "fear" | "surprise" | "neutral";
+
+interface LexiconEntry {
+  sentiment: "pos" | "neg";
+  weight: number;
+  emotion: Exclude<EmotionName, "neutral">;
+}
+
+// Comprehensive multilingual sentiment + emotion lexicon (English, Tamil/Tanglish, Telugu/Tenglish, Malayalam/Manglish)
+const LEXICON: Record<string, LexiconEntry> = {
+  // --- English Positive / Joy ---
+  good: { sentiment: "pos", weight: 1.0, emotion: "joy" },
+  great: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  excellent: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  amazing: { sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  awesome: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  love: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  loved: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  loving: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  happy: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  joy: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  joyful: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  fantastic: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  wonderful: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  best: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  brilliant: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  success: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  win: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  excited: { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  helpful: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  fast: { sentiment: "pos", weight: 0.9, emotion: "joy" },
+  clean: { sentiment: "pos", weight: 0.9, emotion: "joy" },
+  impressive: { sentiment: "pos", weight: 1.3, emotion: "surprise" },
+  positive: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  enjoy: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  enjoyed: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  blazing: { sentiment: "pos", weight: 1.1, emotion: "surprise" },
+  accurate: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  smooth: { sentiment: "pos", weight: 1.0, emotion: "joy" },
+  perfect: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  super: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  nice: { sentiment: "pos", weight: 1.0, emotion: "joy" },
+  thrilled: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  outstanding: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  proud: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  grateful: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  thankful: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  wow: { sentiment: "pos", weight: 1.3, emotion: "surprise" },
+  incredible: { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  unbelievable: { sentiment: "pos", weight: 1.2, emotion: "surprise" },
+  shocking: { sentiment: "neg", weight: 1.1, emotion: "surprise" },
+  surprised: { sentiment: "pos", weight: 1.1, emotion: "surprise" },
+  astonished: { sentiment: "pos", weight: 1.2, emotion: "surprise" },
+
+  // --- English Negative / Anger ---
+  anger: { sentiment: "neg", weight: 1.8, emotion: "anger" },
+  angry: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  furious: { sentiment: "neg", weight: 1.8, emotion: "anger" },
+  rage: { sentiment: "neg", weight: 1.8, emotion: "anger" },
+  hate: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  hated: { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  frustrating: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  frustrated: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  annoying: { sentiment: "neg", weight: 1.3, emotion: "anger" },
+  annoyed: { sentiment: "neg", weight: 1.3, emotion: "anger" },
+  outrage: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  mad: { sentiment: "neg", weight: 1.4, emotion: "anger" },
+  revenge: { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  betray: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  betrayed: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  liar: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  stupid: { sentiment: "neg", weight: 1.4, emotion: "anger" },
+  idiotic: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  rubbish: { sentiment: "neg", weight: 1.3, emotion: "anger" },
+  nonsense: { sentiment: "neg", weight: 1.2, emotion: "anger" },
+  mistake: { sentiment: "neg", weight: 1.1, emotion: "anger" },
+  warning: { sentiment: "neg", weight: 1.0, emotion: "anger" },
+
+  // --- English Negative / Sadness ---
+  bad: { sentiment: "neg", weight: 1.1, emotion: "sadness" },
+  terrible: { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  awful: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  worst: { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  poor: { sentiment: "neg", weight: 1.1, emotion: "sadness" },
+  broken: { sentiment: "neg", weight: 1.2, emotion: "sadness" },
+  fail: { sentiment: "neg", weight: 1.2, emotion: "sadness" },
+  failed: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  failure: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  sad: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  sadness: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  disappointed: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  disappointing: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  heartbroken: { sentiment: "neg", weight: 1.7, emotion: "sadness" },
+  lonely: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  cry: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  crying: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  loss: { sentiment: "neg", weight: 1.1, emotion: "sadness" },
+  weakness: { sentiment: "neg", weight: 1.1, emotion: "sadness" },
+  pain: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  sorry: { sentiment: "neg", weight: 0.9, emotion: "sadness" },
+  slow: { sentiment: "neg", weight: 0.9, emotion: "sadness" },
+  bug: { sentiment: "neg", weight: 1.0, emotion: "anger" },
+  bugs: { sentiment: "neg", weight: 1.1, emotion: "anger" },
+  crash: { sentiment: "neg", weight: 1.3, emotion: "anger" },
+  crashed: { sentiment: "neg", weight: 1.4, emotion: "anger" },
+  horrible: { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  error: { sentiment: "neg", weight: 1.1, emotion: "anger" },
+  errors: { sentiment: "neg", weight: 1.1, emotion: "anger" },
+  negative: { sentiment: "neg", weight: 1.1, emotion: "sadness" },
+  useless: { sentiment: "neg", weight: 1.4, emotion: "anger" },
+  unresolved: { sentiment: "neg", weight: 1.1, emotion: "sadness" },
+  issue: { sentiment: "neg", weight: 0.8, emotion: "sadness" },
+  issues: { sentiment: "neg", weight: 0.9, emotion: "sadness" },
+  problem: { sentiment: "neg", weight: 1.0, emotion: "sadness" },
+  latency: { sentiment: "neg", weight: 0.8, emotion: "sadness" },
+
+  // --- English Negative / Fear ---
+  fear: { sentiment: "neg", weight: 1.6, emotion: "fear" },
+  afraid: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  scared: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  scary: { sentiment: "neg", weight: 1.4, emotion: "fear" },
+  terrified: { sentiment: "neg", weight: 1.7, emotion: "fear" },
+  panic: { sentiment: "neg", weight: 1.6, emotion: "fear" },
+  anxious: { sentiment: "neg", weight: 1.3, emotion: "fear" },
+  worried: { sentiment: "neg", weight: 1.2, emotion: "fear" },
+  danger: { sentiment: "neg", weight: 1.4, emotion: "fear" },
+  threat: { sentiment: "neg", weight: 1.4, emotion: "fear" },
+
+  // --- Spanish / French / German ---
+  encanta: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  bien: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  genial: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  superbe: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  wunderbar: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  malo: { sentiment: "neg", weight: 1.2, emotion: "sadness" },
+  schlecht: { sentiment: "neg", weight: 1.2, emotion: "sadness" },
+
+  // --- Tamil (Script + Tanglish) ---
+  "நல்ல": { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  "சிறப்பு": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "அருமை": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "சந்தோஷம்": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "மகிழ்ச்சி": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "பிடிக்கும்": { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  "வாழ்த்துக்கள்": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "ஆச்சரியம்": { sentiment: "pos", weight: 1.3, emotion: "surprise" },
+  "கோபம்": { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  "வெறுப்பு": { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  "மோசம்": { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  "கஷ்டம்": { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  "வருத்தம்": { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  "சோகம்": { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  "பயம்": { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  // Tanglish
+  nalla: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  arumai: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  semma: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  mass: { sentiment: "pos", weight: 1.3, emotion: "surprise" },
+  sandhosham: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  santhosham: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  magizhchi: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  pudichirukku: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  vaazhthukkal: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  nandri: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  nanri: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  aachariyam: { sentiment: "pos", weight: 1.3, emotion: "surprise" },
+  kovam: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  veruppu: { sentiment: "neg", weight: 1.6, emotion: "anger" },
+  mosam: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  mokkai: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  kashtam: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  varutham: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  sogam: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  pidikala: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  bayam: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+
+  // --- Telugu (Script + Tenglish) ---
+  "మంచి": { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  "బాగుంది": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "సంతోషం": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "అద్భుతం": { sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  "నచ్చింది": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "కోపం": { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  "చెత్త": { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  "బాధ": { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  "దుఃఖం": { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  "భయం": { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  // Tenglish
+  bagundi: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  baagundi: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  manchidi: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  nachindi: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  masth: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  keka: { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  racha: { sentiment: "pos", weight: 1.3, emotion: "surprise" },
+  adbhutam: { sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  kopam: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  chetha: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  badha: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  baadha: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  nachaledu: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  bhayam: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+
+  // --- Malayalam (Script + Manglish) ---
+  "നല്ല": { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  "നന്നായി": { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  "സന്തോഷം": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "അടിപൊളി": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "ഇഷ്ടപ്പെട്ടു": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "അത്ഭുതം": { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  "ദേഷ്യം": { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  "മോശം": { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  "വിഷമം": { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  "ദുഃഖം": { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  "പേടി": { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  // Manglish
+  adipoli: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  pwoli: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  poli: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  nannayi: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  kollam: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  kidu: { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  kidilan: { sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  ishtam: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  ishtapettu: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  deshyam: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  mosham: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  shokam: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  vishamam: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  ishtapettilla: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
+  pedi: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+};
+
+const NEGATIONS = new Set([
+  "not", "no", "never", "neither", "isnt", "isn't", "dont", "don't",
+  "cant", "can't", "wont", "won't", "didnt", "didn't",
+  "illa", "illai", "alla", "ledu", "ledhu", "kaadu", "kadhu",
+  "இல்லை", "లేదు", "కాదు", "ഇല്ല", "അല്ല",
 ]);
 
-const NEGATIVE_WORDS = new Set([
-  "bad", "terrible", "awful", "hate", "hated", "worst", "poor", "broken", "fail",
-  "failed", "failure", "sad", "angry", "disappointed", "slow", "bug", "bugs", "crash",
-  "crashed", "horrible", "error", "errors", "negative", "useless", "frustrating",
-  "unresolved", "issue", "issues", "problem", "latency", "spike", "spikes", "annoying",
-  "malo", "terrible", "schlecht",
+const INTENSIFIERS = new Set([
+  "very", "extremely", "super", "really", "absolutely", "blazingly", "incredibly", "so",
+  "romba", "migavum", "chala", "chaala", "valare", "ottum",
+  "ரொம்ப", "மிகவும்", "చాలా", "വളരെ",
 ]);
 
-const NEGATIONS = new Set(["not", "no", "never", "neither", "isnt", "isn't", "dont", "don't", "cant", "can't", "won't"]);
-const INTENSIFIERS = new Set(["very", "extremely", "super", "really", "absolutely", "blazingly", "incredibly", "so"]);
+const TANGLISH_MARKERS = new Set([
+  "vanakkam", "nanri", "nandri", "romba", "nalla", "illai", "machan", "machi",
+  "eppadi", "epdi", "semma", "arumai", "kovam", "sandhosham", "kashtam",
+  "varutham", "sogam", "bayam", "mokkai", "vaazhthukkal", "pudichirukku",
+  "pidikala", "kandippa", "enga", "inga", "anga", "poda", "podi", "thala",
+]);
+
+const TENGLISH_MARKERS = new Set([
+  "namaskaram", "bagundi", "baagundi", "chala", "chaala", "manchidi", "ledu",
+  "ledhu", "unnaru", "unnav", "thammudu", "kopam", "bhayam", "badha",
+  "baadha", "chetha", "masth", "keka", "racha", "avunu", "kaadu", "kadhu",
+  "nachindi", "nachaledu", "adbhutam", "enti",
+]);
+
+const MANGLISH_MARKERS = new Set([
+  "adipoli", "pwoli", "poli", "valare", "nannayi", "machane", "chetta",
+  "cheta", "chechi", "deshyam", "vishamam", "pedi", "kidu", "kidilan",
+  "shokam", "ishtam", "ishtapettu", "ishtapettilla", "sherikum", "sheri",
+  "engane", "entha", "mone", "kollam",
+]);
 
 function detectLanguageClient(text: string): string {
-  if (/[\u0900-\u097F]/.test(text)) return "hi";
-  if (/[\u0600-\u06FF]/.test(text)) return "ar";
-  if (/[\u4E00-\u9FFF]/.test(text)) return "zh";
+  // Unicode script range detection first (exact & fast)
+  if (/[\u0B80-\u0BFF]/.test(text)) return "ta"; // Tamil script
+  if (/[\u0C00-\u0C7F]/.test(text)) return "te"; // Telugu script
+  if (/[\u0D00-\u0D7F]/.test(text)) return "ml"; // Malayalam script
+  if (/[\u0900-\u097F]/.test(text)) return "hi"; // Devanagari (Hindi)
+  if (/[\u0600-\u06FF]/.test(text)) return "ar"; // Arabic
+  if (/[\u4E00-\u9FFF]/.test(text)) return "zh"; // Chinese
+
+  const words = (text.toLowerCase().match(/[a-z']+/g) || []);
+  let taHits = 0;
+  let teHits = 0;
+  let mlHits = 0;
+  for (const w of words) {
+    if (TANGLISH_MARKERS.has(w)) taHits++;
+    if (TENGLISH_MARKERS.has(w)) teHits++;
+    if (MANGLISH_MARKERS.has(w)) mlHits++;
+  }
+  if (taHits > 0 && taHits >= teHits && taHits >= mlHits) return "ta";
+  if (teHits > 0 && teHits >= taHits && teHits >= mlHits) return "te";
+  if (mlHits > 0 && mlHits >= taHits && mlHits >= teHits) return "ml";
+
   const lower = text.toLowerCase();
   if (/\b(el|la|los|las|que|encanta|muy|bien|hola)\b/.test(lower)) return "es";
   if (/\b(le|la|les|est|très|bonjour|merci)\b/.test(lower)) return "fr";
@@ -48,67 +314,104 @@ export function analyzeTextClientSide(
   opts?: { author?: string | null; url?: string | null; isDemo?: boolean }
 ): SentimentResult {
   const cleaned = text.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim() || text.trim();
-  const tokens = cleaned.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  // Unicode-aware tokenization keeping combining marks (\p{M}) for Tamil/Telugu/Malayalam
+  const tokens = cleaned.toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu) || [];
 
   let posScore = 0;
   let negScore = 0;
+  const emotionWeights: Record<EmotionName, number> = {
+    joy: 0,
+    anger: 0,
+    sadness: 0,
+    fear: 0,
+    surprise: 0,
+    neutral: 0.4,
+  };
 
   for (let i = 0; i < tokens.length; i++) {
     const word = tokens[i];
+    const entry = LEXICON[word];
+    if (!entry) continue;
+
     const prev = i > 0 ? tokens[i - 1] : "";
     const prev2 = i > 1 ? tokens[i - 2] : "";
     const negated = NEGATIONS.has(prev) || NEGATIONS.has(prev2);
-    const boosted = INTENSIFIERS.has(prev) ? 1.5 : 1.0;
+    const boosted = INTENSIFIERS.has(prev) ? 1.45 : 1.0;
+    const score = entry.weight * boosted;
 
-    if (POSITIVE_WORDS.has(word)) {
-      if (negated) negScore += 1.2 * boosted;
-      else posScore += 1.0 * boosted;
-    } else if (NEGATIVE_WORDS.has(word)) {
-      if (negated) posScore += 0.9 * boosted;
-      else negScore += 1.0 * boosted;
+    if (entry.sentiment === "pos") {
+      if (negated) {
+        negScore += score * 1.1;
+        emotionWeights.sadness += score * 0.9;
+      } else {
+        posScore += score;
+        emotionWeights[entry.emotion] += score;
+      }
+    } else {
+      if (negated) {
+        // e.g. "don't mistake" or "no fear" — if anger/threat words appear, keep partial negative tension
+        if (entry.emotion === "anger") {
+          negScore += score * 0.5;
+          emotionWeights.anger += score * 0.5;
+        } else {
+          posScore += score * 0.65;
+          emotionWeights.joy += score * 0.4;
+        }
+      } else {
+        negScore += score;
+        emotionWeights[entry.emotion] += score;
+      }
     }
+  }
+
+  // Exclamation mark emphasis boosts the dominant non-neutral signal
+  const hasExclamation = text.includes("!");
+  if (hasExclamation) {
+    if (negScore > posScore) negScore *= 1.15;
+    else if (posScore > negScore) posScore *= 1.15;
   }
 
   let predicted_sentiment: SentimentLabel = "Neutral";
   let confidence_score = 74.5;
   let sentiment_scores: Record<string, number> = { Neutral: 74.5, Positive: 13.5, Negative: 12.0 };
-  let emotion = "neutral";
-  let emotion_scores: Record<string, number> = { neutral: 74.5, surprise: 14.0, joy: 11.5 };
 
-  if (posScore > negScore) {
+  if (posScore > negScore && posScore >= 0.8) {
     predicted_sentiment = "Positive";
-    confidence_score = Math.min(97.5, Math.round((70 + posScore * 9.5) * 100) / 100);
+    confidence_score = Math.min(97.5, Math.round((68 + posScore * 8.5) * 100) / 100);
     const rem = Math.round((100 - confidence_score) * 100) / 100;
     sentiment_scores = {
       Positive: confidence_score,
       Neutral: Math.round(rem * 0.72 * 100) / 100,
       Negative: Math.round(rem * 0.28 * 100) / 100,
     };
-    emotion = tokens.some((t) => ["wow", "amazing", "incredible", "unexpected"].includes(t))
-      ? "surprise"
-      : "joy";
-    emotion_scores = {
-      [emotion]: confidence_score,
-      neutral: Math.round(rem * 0.7 * 100) / 100,
-      surprise: emotion === "joy" ? Math.round(rem * 0.3 * 100) / 100 : Math.round(rem * 0.2 * 100) / 100,
-    };
-  } else if (negScore > posScore) {
+  } else if (negScore > posScore && negScore >= 0.8) {
     predicted_sentiment = "Negative";
-    confidence_score = Math.min(97.5, Math.round((70 + negScore * 9.5) * 100) / 100);
+    confidence_score = Math.min(97.5, Math.round((68 + negScore * 8.5) * 100) / 100);
     const rem = Math.round((100 - confidence_score) * 100) / 100;
     sentiment_scores = {
       Negative: confidence_score,
       Neutral: Math.round(rem * 0.72 * 100) / 100,
       Positive: Math.round(rem * 0.28 * 100) / 100,
     };
-    emotion = tokens.some((t) => ["hate", "angry", "furious", "frustrating", "terrible"].includes(t))
-      ? "anger"
-      : "sadness";
-    emotion_scores = {
-      [emotion]: confidence_score,
-      neutral: Math.round(rem * 0.65 * 100) / 100,
-      fear: Math.round(rem * 0.35 * 100) / 100,
-    };
+  }
+
+  // Normalize emotion scores into percentages
+  if (predicted_sentiment !== "Neutral") {
+    emotionWeights.neutral = 0.2;
+  }
+  const totalEmo = Object.values(emotionWeights).reduce((a, b) => a + b, 0) || 1;
+  const emotion_scores: Record<string, number> = {};
+  let topEmotion: EmotionName = "neutral";
+  let maxEmoVal = -1;
+
+  for (const [emo, val] of Object.entries(emotionWeights) as Array<[EmotionName, number]>) {
+    if (val <= 0) continue;
+    const pct = Math.round((val / totalEmo) * 10000) / 100;
+    emotion_scores[emo] = pct;
+    if (val > maxEmoVal) {
+      maxEmoVal = val;
+      topEmotion = emo;
+    }
   }
 
   const nowIso = new Date().toISOString();
@@ -118,7 +421,7 @@ export function analyzeTextClientSide(
     cleaned_text: cleaned,
     predicted_sentiment,
     confidence_score,
-    emotion,
+    emotion: topEmotion,
     emotion_scores,
     sentiment_scores,
     detected_language: detectLanguageClient(cleaned),
@@ -373,10 +676,10 @@ export function getLocalSystemStatus(): SystemStatus {
     ai_engine: {
       transformer_enabled: false,
       models_loaded: false,
-      sentiment_model: "client-side-lexicon-negation-nlp",
-      emotion_model: "client-side-emotion-heuristic",
+      sentiment_model: "multilingual-lexicon-emotion-nlp (en/ta/te/ml)",
+      emotion_model: "weighted-emotion-classifier",
       mode: "client_side_browser_fallback",
-      load_error: "FastAPI backend not connected; running in-browser NLP fallback.",
+      load_error: "FastAPI backend not connected; running in-browser multilingual NLP fallback.",
     },
     websocket_clients: 1,
     live_sources: {
