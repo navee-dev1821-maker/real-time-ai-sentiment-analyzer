@@ -1,6 +1,5 @@
-# Real-Time AI Sentiment Analyzer (`CS-B-G11`)
+# Sweety Text Sentiment Analysis
 
-**Author:** NAVEENKUMAR S  
 **Stack:** Next.js 15 • React 19 • TypeScript • Tailwind CSS • Three.js • Chart.js • Recharts • Python FastAPI • WebSockets • Hugging Face Transformers • PostgreSQL • SQLAlchemy
 
 ---

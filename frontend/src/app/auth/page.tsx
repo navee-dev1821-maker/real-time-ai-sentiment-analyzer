@@ -60,7 +60,7 @@ export default function AuthPage() {
             {mode === "login" ? "Welcome Back" : "Create Analyst Account"}
           </h1>
           <p className="text-xs text-slate-400">
-            JWT-secured access for CS-B-G11 Real-Time AI Sentiment Analyzer
+            JWT-secured access for Sweety Text Sentiment Analysis
           </p>
         </div>
 

@@ -3,9 +3,9 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "CS-B-G11 | Real-Time AI Sentiment Analyzer",
+  title: "Sweety Text Sentiment Analysis",
   description:
-    "Production-quality Real-Time AI Sentiment Analyzer powered by Hugging Face Transformers, FastAPI, WebSockets, PostgreSQL & Three.js.",
+    "Sweety Text Sentiment Analysis — Real-Time Multilingual AI Sentiment & Emotion Intelligence.",
 };
 
 export default function RootLayout({

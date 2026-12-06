@@ -51,13 +51,10 @@ export function Navbar() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold tracking-wide text-white">
-                SENTIMENT AI
-              </span>
-              <span className="rounded-md bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300 border border-cyan-500/30">
-                CS-B-G11
+                Sweety Text
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Real-Time NLP Engine</p>
+            <p className="text-[11px] text-slate-400">Sentiment Analysis</p>
           </div>
         </Link>
 

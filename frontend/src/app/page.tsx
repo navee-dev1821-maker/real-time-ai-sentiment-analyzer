@@ -58,15 +58,14 @@ export default function HomePage() {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-300">
             <Zap className="h-3.5 w-3.5" />
-            Project CS-B-G11 • Transformer NLP + FastAPI + WebSockets
+            Sweety Text Sentiment Analysis • Multilingual AI NLP
           </div>
 
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Real-Time{" "}
+            Sweety Text{" "}
             <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-violet-400 bg-clip-text text-transparent">
-              AI Sentiment
-            </span>{" "}
-            & Emotion Intelligence
+              Sentiment Analysis
+            </span>
           </h1>
 
           <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
@@ -222,7 +221,7 @@ export default function HomePage() {
       <footer className="flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-800/70 pt-6 text-xs text-slate-500">
         <span className="flex items-center gap-1.5">
           <Globe className="h-3.5 w-3.5 text-cyan-400" />
-          CS-B-G11 • Real-Time AI Sentiment Analyzer • NAVEENKUMAR S
+          Sweety Text Sentiment Analysis
         </span>
         <span>Next.js • TypeScript • Three.js • FastAPI • Hugging Face • PostgreSQL</span>
       </footer>
