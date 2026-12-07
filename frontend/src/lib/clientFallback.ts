@@ -243,19 +243,55 @@ const LEXICON: Record<string, LexiconEntry> = {
   vishamam: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
   ishtapettilla: { sentiment: "neg", weight: 1.3, emotion: "sadness" },
   pedi: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+
+  // --- Kannada (Script + Kanglish) ---
+  "ಚೆನ್ನಾಗಿದೆ": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "ಒಳ್ಳೆಯದು": { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  "ಖುಷಿ": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "ಸಂತೋಷ": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "ಅದ್ಭುತ": { sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  "ಆಶ್ಚರ್ಯ": { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  "ಇಷ್ಟ": { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  "ಕೋಪ": { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  "ಕೆಟ್ಟದು": { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  "ಬೇಜಾರು": { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  "ದುಃಖ": { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  "ನೋವು": { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  "ಭಯ": { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  // Kanglish
+  chennagide: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  channagide: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  olleyadu: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  sakkath: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  sakath: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  kushi: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  khushi: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  santhosha: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  adbhuta: { sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  ashcharya: { sentiment: "pos", weight: 1.4, emotion: "surprise" },
+  ishta: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  dhanyavada: { sentiment: "pos", weight: 1.1, emotion: "joy" },
+  kopa: { sentiment: "neg", weight: 1.7, emotion: "anger" },
+  ketta: { sentiment: "neg", weight: 1.4, emotion: "anger" },
+  kettadu: { sentiment: "neg", weight: 1.5, emotion: "anger" },
+  bejar: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  bejaaru: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  dukkha: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  novu: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  bhaya: { sentiment: "neg", weight: 1.5, emotion: "fear" },
 };
 
 const NEGATIONS = new Set([
   "not", "no", "never", "neither", "isnt", "isn't", "dont", "don't",
   "cant", "can't", "wont", "won't", "didnt", "didn't",
-  "illa", "illai", "alla", "ledu", "ledhu", "kaadu", "kadhu",
-  "இல்லை", "లేదు", "కాదు", "ഇല്ല", "അല്ല",
+  "illa", "illai", "alla", "ledu", "ledhu", "kaadu", "kadhu", "beda",
+  "இல்லை", "లేదు", "కాదు", "ഇല്ല", "അല്ല", "ಇಲ್ಲ", "ಬೇಡ",
 ]);
 
 const INTENSIFIERS = new Set([
   "very", "extremely", "super", "really", "absolutely", "blazingly", "incredibly", "so",
-  "romba", "migavum", "chala", "chaala", "valare", "ottum",
-  "ரொம்ப", "மிகவும்", "చాలా", "വളരെ",
+  "romba", "migavum", "chala", "chaala", "valare", "ottum", "tumba", "thumba", "bahaala",
+  "ரொம்ப", "மிகவும்", "చాలా", "വളരെ", "ತುಂಬಾ", "ಬಹಳ",
 ]);
 
 const TANGLISH_MARKERS = new Set([
@@ -279,10 +315,19 @@ const MANGLISH_MARKERS = new Set([
   "engane", "entha", "mone", "kollam",
 ]);
 
+const KANGLISH_MARKERS = new Set([
+  "namaskara", "chennagide", "channagide", "tumba", "thumba", "olleyadu",
+  "sakkath", "sakath", "kushi", "khushi", "santhosha", "kopa", "bhaya",
+  "bejar", "bejaaru", "dukkha", "novu", "kettadu", "ketta", "adbhuta",
+  "ashcharya", "dhanyavada", "beda", "houdu", "yenu", "hege", "hegiddira",
+  "maga", "guru", "ishta",
+]);
+
 function detectLanguageClient(text: string): string {
   // Unicode script range detection first (exact & fast)
   if (/[\u0B80-\u0BFF]/.test(text)) return "ta"; // Tamil script
   if (/[\u0C00-\u0C7F]/.test(text)) return "te"; // Telugu script
+  if (/[\u0C80-\u0CFF]/.test(text)) return "kn"; // Kannada script
   if (/[\u0D00-\u0D7F]/.test(text)) return "ml"; // Malayalam script
   if (/[\u0900-\u097F]/.test(text)) return "hi"; // Devanagari (Hindi)
   if (/[\u0600-\u06FF]/.test(text)) return "ar"; // Arabic
@@ -292,14 +337,20 @@ function detectLanguageClient(text: string): string {
   let taHits = 0;
   let teHits = 0;
   let mlHits = 0;
+  let knHits = 0;
   for (const w of words) {
     if (TANGLISH_MARKERS.has(w)) taHits++;
     if (TENGLISH_MARKERS.has(w)) teHits++;
     if (MANGLISH_MARKERS.has(w)) mlHits++;
+    if (KANGLISH_MARKERS.has(w)) knHits++;
   }
-  if (taHits > 0 && taHits >= teHits && taHits >= mlHits) return "ta";
-  if (teHits > 0 && teHits >= taHits && teHits >= mlHits) return "te";
-  if (mlHits > 0 && mlHits >= taHits && mlHits >= teHits) return "ml";
+  const maxHits = Math.max(taHits, teHits, mlHits, knHits);
+  if (maxHits > 0) {
+    if (knHits === maxHits) return "kn";
+    if (taHits === maxHits) return "ta";
+    if (teHits === maxHits) return "te";
+    if (mlHits === maxHits) return "ml";
+  }
 
   const lower = text.toLowerCase();
   if (/\b(el|la|los|las|que|encanta|muy|bien|hola)\b/.test(lower)) return "es";
@@ -676,7 +727,7 @@ export function getLocalSystemStatus(): SystemStatus {
     ai_engine: {
       transformer_enabled: false,
       models_loaded: false,
-      sentiment_model: "multilingual-lexicon-emotion-nlp (en/ta/te/ml)",
+      sentiment_model: "multilingual-lexicon-emotion-nlp (en/ta/te/ml/kn)",
       emotion_model: "weighted-emotion-classifier",
       mode: "client_side_browser_fallback",
       load_error: "FastAPI backend not connected; running in-browser multilingual NLP fallback.",

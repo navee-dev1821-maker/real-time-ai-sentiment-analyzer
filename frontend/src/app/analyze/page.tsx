@@ -7,14 +7,34 @@ import { api } from "@/lib/api";
 import type { SentimentResult } from "@/types/sentiment";
 
 const SAMPLE_TEXTS = [
-  "The product launch exceeded every expectation! Customers are thrilled with the speed.",
-  "Terrible experience with customer support today, my issue is still unresolved.",
-  "The quarterly maintenance window is scheduled for Sunday at 02:00 UTC.",
-  "Me encanta esta aplicación de inteligencia artificial, funciona increíblemente bien!",
+  {
+    label: "English (Joy)",
+    text: "The product launch exceeded every expectation! Customers are thrilled with the speed.",
+  },
+  {
+    label: "English (Anger)",
+    text: "Don't mistake my silence for weakness. When my anger speaks, everything changes!",
+  },
+  {
+    label: "Tamil / Tanglish",
+    text: "இந்த செயலி மிகவும் அருமை! Romba nalla irukku machan, semma!",
+  },
+  {
+    label: "Telugu / Tenglish",
+    text: "ఈ యాప్ చాలా బాగుంది! Chala bagundi bro, masth keka!",
+  },
+  {
+    label: "Malayalam / Manglish",
+    text: "ഈ ആപ്പ് വളരെ നല്ലതാണ്! Valare adipoli app aanu, nannayi!",
+  },
+  {
+    label: "Kannada / Kanglish",
+    text: "ಈ ಆ್ಯಪ್ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ! Tumba chennagide guru, sakkath kushi!",
+  },
 ];
 
 export default function TextAnalyzePage() {
-  const [text, setText] = useState(SAMPLE_TEXTS[0]);
+  const [text, setText] = useState(SAMPLE_TEXTS[0].text);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SentimentResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,21 +62,21 @@ export default function TextAnalyzePage() {
           Multilingual Text Sentiment Analyzer
         </h1>
         <p className="text-xs text-slate-400 mt-1">
-          Analyze single text passages with Transformer NLP, emotion scoring, and automatic language detection.
+          Supports English, Tamil (Script &amp; Tanglish), Telugu (Script &amp; Tenglish), Malayalam (Script &amp; Manglish), and Kannada (Script &amp; Kanglish).
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form onSubmit={handleAnalyze} className="lg:col-span-7 glass-card rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap gap-2">
-            {SAMPLE_TEXTS.map((sample, idx) => (
+            {SAMPLE_TEXTS.map((sample) => (
               <button
-                key={idx}
+                key={sample.label}
                 type="button"
-                onClick={() => setText(sample)}
+                onClick={() => setText(sample.text)}
                 className="rounded-lg border border-slate-700/80 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
               >
-                Sample {idx + 1}
+                {sample.label}
               </button>
             ))}
           </div>
@@ -65,7 +85,7 @@ export default function TextAnalyzePage() {
             rows={6}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Enter text in English, Spanish, French, German, Hindi, etc..."
+            placeholder="Enter text in English, Tamil/Tanglish, Telugu/Tenglish, Malayalam/Manglish, or Kannada/Kanglish..."
             className="w-full rounded-xl border border-slate-700 bg-slate-950/75 p-4 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
           />
 
