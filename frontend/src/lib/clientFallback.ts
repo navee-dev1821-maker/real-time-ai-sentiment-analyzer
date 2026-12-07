@@ -65,6 +65,27 @@ const LEXICON: Record<string, LexiconEntry> = {
   shocking: { sentiment: "neg", weight: 1.1, emotion: "surprise" },
   surprised: { sentiment: "pos", weight: 1.1, emotion: "surprise" },
   astonished: { sentiment: "pos", weight: 1.2, emotion: "surprise" },
+  worth: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  worthy: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  power: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  powerful: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  strong: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  strength: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  confident: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  confidence: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  fearless: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  unstoppable: { sentiment: "pos", weight: 1.6, emotion: "surprise" },
+  brave: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  courage: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  bold: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  determined: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  resilient: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  victory: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  triumph: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  champion: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  capable: { sentiment: "pos", weight: 1.2, emotion: "joy" },
+  inspire: { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  inspired: { sentiment: "pos", weight: 1.3, emotion: "joy" },
 
   // --- English Negative / Anger ---
   anger: { sentiment: "neg", weight: 1.8, emotion: "anger" },
@@ -249,6 +270,9 @@ const LEXICON: Record<string, LexiconEntry> = {
   "ಒಳ್ಳೆಯದು": { sentiment: "pos", weight: 1.3, emotion: "joy" },
   "ಖುಷಿ": { sentiment: "pos", weight: 1.5, emotion: "joy" },
   "ಸಂತೋಷ": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "ಧೈರ್ಯ": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "ಶಕ್ತಿ": { sentiment: "pos", weight: 1.3, emotion: "joy" },
+  "ಗೆಲುವು": { sentiment: "pos", weight: 1.5, emotion: "joy" },
   "ಅದ್ಭುತ": { sentiment: "pos", weight: 1.5, emotion: "surprise" },
   "ಆಶ್ಚರ್ಯ": { sentiment: "pos", weight: 1.4, emotion: "surprise" },
   "ಇಷ್ಟ": { sentiment: "pos", weight: 1.3, emotion: "joy" },
@@ -267,6 +291,8 @@ const LEXICON: Record<string, LexiconEntry> = {
   kushi: { sentiment: "pos", weight: 1.5, emotion: "joy" },
   khushi: { sentiment: "pos", weight: 1.5, emotion: "joy" },
   santhosha: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  dhairya: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  geluvu: { sentiment: "pos", weight: 1.5, emotion: "joy" },
   adbhuta: { sentiment: "pos", weight: 1.5, emotion: "surprise" },
   ashcharya: { sentiment: "pos", weight: 1.4, emotion: "surprise" },
   ishta: { sentiment: "pos", weight: 1.3, emotion: "joy" },
@@ -279,6 +305,18 @@ const LEXICON: Record<string, LexiconEntry> = {
   dukkha: { sentiment: "neg", weight: 1.5, emotion: "sadness" },
   novu: { sentiment: "neg", weight: 1.4, emotion: "sadness" },
   bhaya: { sentiment: "neg", weight: 1.5, emotion: "fear" },
+  // Indic empowerment (Tamil / Telugu / Malayalam)
+  vetri: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  thairiyam: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  dhairyam: { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  vijayam: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  gelupu: { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "வெற்றி": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "தைரியம்": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "విజయం": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "ధైర్యం": { sentiment: "pos", weight: 1.4, emotion: "joy" },
+  "വിജയം": { sentiment: "pos", weight: 1.5, emotion: "joy" },
+  "ധൈര്യം": { sentiment: "pos", weight: 1.4, emotion: "joy" },
 };
 
 const NEGATIONS = new Set([
@@ -360,7 +398,7 @@ function detectLanguageClient(text: string): string {
 }
 
 const EMOJI_LEXICON: Array<{ pattern: RegExp; sentiment: "pos" | "neg"; weight: number; emotion: Exclude<EmotionName, "neutral"> }> = [
-  { pattern: /[😀😃😄😁😆😅😂🤣😊😇🙂😍🥰😘🤩🥳👍👏🙌💯✨🔥❤️💖🎉]/gu, sentiment: "pos", weight: 1.3, emotion: "joy" },
+  { pattern: /[😀😃😄😁😆😅😂🤣😊😇🙂😍🥰😘🤩🥳👍👏🙌💯✨🔥❤️💖🎉💪👑🌟⚡🚀]/gu, sentiment: "pos", weight: 1.5, emotion: "joy" },
   { pattern: /[😮😲🤯😱😳]/gu, sentiment: "pos", weight: 0.9, emotion: "surprise" },
   { pattern: /[😡🤬😠😤💢👎🖕]/gu, sentiment: "neg", weight: 1.6, emotion: "anger" },
   { pattern: /[😢😭😞😔😟😕🙁☹️💔😩😫]/gu, sentiment: "neg", weight: 1.4, emotion: "sadness" },
@@ -432,6 +470,8 @@ const STEM_RULES: Array<{ stem: string; entry: LexiconEntry }> = [
 ];
 
 const PHRASE_RULES: Array<{ pattern: RegExp; sentiment: "pos" | "neg"; weight: number; emotion: Exclude<EmotionName, "neutral"> }> = [
+  { pattern: /\b(don't back down|do not back down|never back down|won't back down)\b/i, sentiment: "pos", weight: 1.9, emotion: "joy" },
+  { pattern: /\b(know my power|my power|know my worth|my worth|know who i am|don't need to prove|nothing to prove)\b/i, sentiment: "pos", weight: 1.7, emotion: "joy" },
   { pattern: /\b(not bad|nalla irukku|baga undi|chennagi ide|nannayi und)\b/i, sentiment: "pos", weight: 1.3, emotion: "joy" },
   { pattern: /\b(nalla illa|nalla illai|baga ledu|baaga ledhu|chennagi illa|ishtam illa|pidikala|nachaledu)\b/i, sentiment: "neg", weight: 1.5, emotion: "sadness" },
   { pattern: /\b(don't like|do not like|hate it|fed up|sick of|pissed off)\b/i, sentiment: "neg", weight: 1.6, emotion: "anger" },
@@ -553,12 +593,15 @@ export function analyzeTextClientSide(
     }
   }
   if (capsWords > 0) {
-    if (negScore >= posScore) {
-      negScore += capsWords * 0.35;
-      emotionWeights.anger += capsWords * 0.4;
-    } else {
+    if (negScore > posScore) {
+      negScore += capsWords * 0.25;
+      emotionWeights.anger += capsWords * 0.3;
+    } else if (posScore > negScore) {
       posScore += capsWords * 0.25;
-      emotionWeights.surprise += capsWords * 0.25;
+      emotionWeights.joy += capsWords * 0.25;
+    } else {
+      posScore += capsWords * 0.15;
+      emotionWeights.surprise += capsWords * 0.2;
     }
   }
   if (questCount > 0 && posScore === 0 && negScore === 0) {
