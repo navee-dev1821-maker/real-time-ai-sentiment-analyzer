@@ -359,13 +359,103 @@ function detectLanguageClient(text: string): string {
   return "en";
 }
 
+const EMOJI_LEXICON: Array<{ pattern: RegExp; sentiment: "pos" | "neg"; weight: number; emotion: Exclude<EmotionName, "neutral"> }> = [
+  { pattern: /[😀😃😄😁😆😅😂🤣😊😇🙂😍🥰😘🤩🥳👍👏🙌💯✨🔥❤️💖🎉]/gu, sentiment: "pos", weight: 1.3, emotion: "joy" },
+  { pattern: /[😮😲🤯😱😳]/gu, sentiment: "pos", weight: 0.9, emotion: "surprise" },
+  { pattern: /[😡🤬😠😤💢👎🖕]/gu, sentiment: "neg", weight: 1.6, emotion: "anger" },
+  { pattern: /[😢😭😞😔😟😕🙁☹️💔😩😫]/gu, sentiment: "neg", weight: 1.4, emotion: "sadness" },
+  { pattern: /[😨😰😱🥶]/gu, sentiment: "neg", weight: 1.4, emotion: "fear" },
+];
+
+const STEM_RULES: Array<{ stem: string; entry: LexiconEntry }> = [
+  // English stems
+  { stem: "amaz", entry: { sentiment: "pos", weight: 1.4, emotion: "surprise" } },
+  { stem: "wonder", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "fantast", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "brillian", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "excellen", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "happ", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "delight", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "thank", entry: { sentiment: "pos", weight: 1.1, emotion: "joy" } },
+  { stem: "gratef", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "angr", entry: { sentiment: "neg", weight: 1.7, emotion: "anger" } },
+  { stem: "furi", entry: { sentiment: "neg", weight: 1.8, emotion: "anger" } },
+  { stem: "frustrat", entry: { sentiment: "neg", weight: 1.5, emotion: "anger" } },
+  { stem: "annoy", entry: { sentiment: "neg", weight: 1.3, emotion: "anger" } },
+  { stem: "irritat", entry: { sentiment: "neg", weight: 1.4, emotion: "anger" } },
+  { stem: "disappoint", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "heartbreak", entry: { sentiment: "neg", weight: 1.6, emotion: "sadness" } },
+  { stem: "depress", entry: { sentiment: "neg", weight: 1.6, emotion: "sadness" } },
+  { stem: "horribl", entry: { sentiment: "neg", weight: 1.6, emotion: "anger" } },
+  { stem: "terribl", entry: { sentiment: "neg", weight: 1.6, emotion: "anger" } },
+  { stem: "awfu", entry: { sentiment: "neg", weight: 1.5, emotion: "sadness" } },
+  { stem: "terrifi", entry: { sentiment: "neg", weight: 1.6, emotion: "fear" } },
+  { stem: "fright", entry: { sentiment: "neg", weight: 1.5, emotion: "fear" } },
+  { stem: "scari", entry: { sentiment: "neg", weight: 1.4, emotion: "fear" } },
+  { stem: "worri", entry: { sentiment: "neg", weight: 1.2, emotion: "fear" } },
+  // Tamil / Tanglish stems
+  { stem: "nallaruk", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "sandhosh", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "santhosh", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "pudich", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "pidich", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "pidikala", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "pudikala", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "kovam", entry: { sentiment: "neg", weight: 1.7, emotion: "anger" } },
+  { stem: "kasht", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "varuth", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "bayam", entry: { sentiment: "neg", weight: 1.5, emotion: "fear" } },
+  // Telugu / Tenglish stems
+  { stem: "bagund", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "baagund", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "nachind", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "nachaled", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "kopam", entry: { sentiment: "neg", weight: 1.7, emotion: "anger" } },
+  { stem: "kopang", entry: { sentiment: "neg", weight: 1.7, emotion: "anger" } },
+  { stem: "baadh", entry: { sentiment: "neg", weight: 1.5, emotion: "sadness" } },
+  { stem: "bhayam", entry: { sentiment: "neg", weight: 1.5, emotion: "fear" } },
+  // Malayalam / Manglish stems
+  { stem: "adipol", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "nannay", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "ishtapet", entry: { sentiment: "pos", weight: 1.3, emotion: "joy" } },
+  { stem: "deshy", entry: { sentiment: "neg", weight: 1.7, emotion: "anger" } },
+  { stem: "visham", entry: { sentiment: "neg", weight: 1.5, emotion: "sadness" } },
+  { stem: "pediy", entry: { sentiment: "neg", weight: 1.5, emotion: "fear" } },
+  // Kannada / Kanglish stems
+  { stem: "chennag", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "channag", entry: { sentiment: "pos", weight: 1.4, emotion: "joy" } },
+  { stem: "sakkat", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "kushiy", entry: { sentiment: "pos", weight: 1.5, emotion: "joy" } },
+  { stem: "kopag", entry: { sentiment: "neg", weight: 1.7, emotion: "anger" } },
+  { stem: "bejar", entry: { sentiment: "neg", weight: 1.4, emotion: "sadness" } },
+  { stem: "bhayav", entry: { sentiment: "neg", weight: 1.5, emotion: "fear" } },
+];
+
+const PHRASE_RULES: Array<{ pattern: RegExp; sentiment: "pos" | "neg"; weight: number; emotion: Exclude<EmotionName, "neutral"> }> = [
+  { pattern: /\b(not bad|nalla irukku|baga undi|chennagi ide|nannayi und)\b/i, sentiment: "pos", weight: 1.3, emotion: "joy" },
+  { pattern: /\b(nalla illa|nalla illai|baga ledu|baaga ledhu|chennagi illa|ishtam illa|pidikala|nachaledu)\b/i, sentiment: "neg", weight: 1.5, emotion: "sadness" },
+  { pattern: /\b(don't like|do not like|hate it|fed up|sick of|pissed off)\b/i, sentiment: "neg", weight: 1.6, emotion: "anger" },
+  { pattern: /\b(can't wait|so excited|blown away|mind blowing)\b/i, sentiment: "pos", weight: 1.5, emotion: "surprise" },
+  { pattern: /\b(scared to|afraid of|terrified of|worried about)\b/i, sentiment: "neg", weight: 1.5, emotion: "fear" },
+];
+
+function lookupToken(word: string): LexiconEntry | undefined {
+  if (LEXICON[word]) return LEXICON[word];
+  if (word.length >= 4) {
+    for (const rule of STEM_RULES) {
+      if (word.startsWith(rule.stem)) return rule.entry;
+    }
+  }
+  return undefined;
+}
+
 export function analyzeTextClientSide(
   text: string,
   source = "client_fallback",
   opts?: { author?: string | null; url?: string | null; isDemo?: boolean }
 ): SentimentResult {
   const cleaned = text.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim() || text.trim();
-  // Unicode-aware tokenization keeping combining marks (\p{M}) for Tamil/Telugu/Malayalam
+  // Unicode-aware tokenization keeping combining marks (\p{M}) for Tamil/Telugu/Malayalam/Kannada
   const tokens = cleaned.toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu) || [];
 
   let posScore = 0;
@@ -376,12 +466,41 @@ export function analyzeTextClientSide(
     sadness: 0,
     fear: 0,
     surprise: 0,
-    neutral: 0.4,
+    neutral: 0.35,
   };
 
+  // 1. Multi-word phrase rules
+  for (const rule of PHRASE_RULES) {
+    if (rule.pattern.test(cleaned)) {
+      if (rule.sentiment === "pos") posScore += rule.weight;
+      else negScore += rule.weight;
+      emotionWeights[rule.emotion] += rule.weight;
+    }
+  }
+
+  // 2. Emoji & emoticon scoring
+  for (const em of EMOJI_LEXICON) {
+    const matches = text.match(em.pattern);
+    if (matches && matches.length > 0) {
+      const bonus = em.weight * Math.min(2.5, matches.length);
+      if (em.sentiment === "pos") posScore += bonus;
+      else negScore += bonus;
+      emotionWeights[em.emotion] += bonus;
+    }
+  }
+  if (/[:;]-?\)/g.test(text)) {
+    posScore += 1.0;
+    emotionWeights.joy += 1.0;
+  }
+  if (/[:;]-?\(/g.test(text)) {
+    negScore += 1.0;
+    emotionWeights.sadness += 1.0;
+  }
+
+  // 3. Token + stem + negation + intensifier scoring
   for (let i = 0; i < tokens.length; i++) {
     const word = tokens[i];
-    const entry = LEXICON[word];
+    const entry = lookupToken(word);
     if (!entry) continue;
 
     const prev = i > 0 ? tokens[i - 1] : "";
@@ -400,7 +519,6 @@ export function analyzeTextClientSide(
       }
     } else {
       if (negated) {
-        // e.g. "don't mistake" or "no fear" — if anger/threat words appear, keep partial negative tension
         if (entry.emotion === "anger") {
           negScore += score * 0.5;
           emotionWeights.anger += score * 0.5;
@@ -415,40 +533,66 @@ export function analyzeTextClientSide(
     }
   }
 
-  // Exclamation mark emphasis boosts the dominant non-neutral signal
-  const hasExclamation = text.includes("!");
-  if (hasExclamation) {
-    if (negScore > posScore) negScore *= 1.15;
-    else if (posScore > negScore) posScore *= 1.15;
+  // 4. Punctuation & uppercase shouting emphasis
+  const exclCount = (text.match(/!/g) || []).length;
+  const questCount = (text.match(/\?/g) || []).length;
+  const capsWords = (text.match(/\b[A-Z]{3,}\b/g) || []).length;
+
+  if (exclCount > 0) {
+    const mult = 1 + Math.min(0.35, exclCount * 0.12);
+    if (negScore > posScore) {
+      negScore *= mult;
+      emotionWeights.anger += 0.25 * Math.min(2, exclCount);
+    } else if (posScore > negScore) {
+      posScore *= mult;
+      emotionWeights.joy += 0.2 * Math.min(2, exclCount);
+    } else {
+      // Unfamiliar excited/emphatic sentence
+      emotionWeights.surprise += 0.55;
+      posScore += 0.45;
+    }
   }
+  if (capsWords > 0) {
+    if (negScore >= posScore) {
+      negScore += capsWords * 0.35;
+      emotionWeights.anger += capsWords * 0.4;
+    } else {
+      posScore += capsWords * 0.25;
+      emotionWeights.surprise += capsWords * 0.25;
+    }
+  }
+  if (questCount > 0 && posScore === 0 && negScore === 0) {
+    emotionWeights.surprise += 0.3;
+  }
+
+  // 5. Dynamic probability distribution (always sums to 100%)
+  const tokenBaseline = Math.max(0.8, Math.min(2.2, tokens.length * 0.12));
+  const rawPos = Math.max(0.15, posScore);
+  const rawNeg = Math.max(0.15, negScore);
+  const rawNeu = posScore > 0.7 || negScore > 0.7
+    ? Math.max(0.25, tokenBaseline * 0.35)
+    : Math.max(1.2, tokenBaseline);
+
+  const totalRaw = rawPos + rawNeg + rawNeu;
+  const posPct = Math.round((rawPos / totalRaw) * 10000) / 100;
+  const negPct = Math.round((rawNeg / totalRaw) * 10000) / 100;
+  const neuPct = Math.max(0, Math.round((100 - posPct - negPct) * 100) / 100);
+
+  const sentiment_scores: Record<string, number> = {
+    Positive: posPct,
+    Negative: negPct,
+    Neutral: neuPct,
+  };
 
   let predicted_sentiment: SentimentLabel = "Neutral";
-  let confidence_score = 74.5;
-  let sentiment_scores: Record<string, number> = { Neutral: 74.5, Positive: 13.5, Negative: 12.0 };
+  if (posPct >= negPct && posPct >= neuPct) predicted_sentiment = "Positive";
+  else if (negPct > posPct && negPct >= neuPct) predicted_sentiment = "Negative";
 
-  if (posScore > negScore && posScore >= 0.8) {
-    predicted_sentiment = "Positive";
-    confidence_score = Math.min(97.5, Math.round((68 + posScore * 8.5) * 100) / 100);
-    const rem = Math.round((100 - confidence_score) * 100) / 100;
-    sentiment_scores = {
-      Positive: confidence_score,
-      Neutral: Math.round(rem * 0.72 * 100) / 100,
-      Negative: Math.round(rem * 0.28 * 100) / 100,
-    };
-  } else if (negScore > posScore && negScore >= 0.8) {
-    predicted_sentiment = "Negative";
-    confidence_score = Math.min(97.5, Math.round((68 + negScore * 8.5) * 100) / 100);
-    const rem = Math.round((100 - confidence_score) * 100) / 100;
-    sentiment_scores = {
-      Negative: confidence_score,
-      Neutral: Math.round(rem * 0.72 * 100) / 100,
-      Positive: Math.round(rem * 0.28 * 100) / 100,
-    };
-  }
+  const confidence_score = sentiment_scores[predicted_sentiment];
 
-  // Normalize emotion scores into percentages
+  // Normalize emotion scores into percentages summing to 100%
   if (predicted_sentiment !== "Neutral") {
-    emotionWeights.neutral = 0.2;
+    emotionWeights.neutral = Math.min(emotionWeights.neutral, 0.2);
   }
   const totalEmo = Object.values(emotionWeights).reduce((a, b) => a + b, 0) || 1;
   const emotion_scores: Record<string, number> = {};
