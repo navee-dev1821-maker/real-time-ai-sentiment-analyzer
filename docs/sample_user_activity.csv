@@ -1,0 +1,3 @@
+user_id,full_name,email,username,role,auth_provider,registered_at,last_login_at,login_count,preferred_language,device_browser,account_status
+USR-1001,"Naveen Kumar","naveen@example.com","naveens_dev1821",admin,email,2026-12-07T19:00:00+05:30,2026-12-07T20:44:00+05:30,5,ta,"Windows / Chrome",active
+USR-1002,"Ananya R","ananya@example.com","ananya_nlp",student,google,2026-12-07T19:15:00+05:30,2026-12-07T20:10:00+05:30,2,te,"Android / Chrome",active
