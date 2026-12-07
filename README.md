@@ -1,5 +1,7 @@
 # Sweety Text Sentiment Analysis
 
+**Live Demo (GitHub Pages):** https://navee-dev1821-maker.github.io/real-time-ai-sentiment-analyzer/  
+**Repository:** https://github.com/navee-dev1821-maker/real-time-ai-sentiment-analyzer  
 **Stack:** Next.js 15 • React 19 • TypeScript • Tailwind CSS • Three.js • Chart.js • Recharts • Python FastAPI • WebSockets • Hugging Face Transformers • PostgreSQL • SQLAlchemy
 
 ---
