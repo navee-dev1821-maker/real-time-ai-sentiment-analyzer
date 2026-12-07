@@ -1,12 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Activity,
   BarChart3,
-  BrainCircuit,
   FileSpreadsheet,
   History,
   Home,
@@ -45,9 +45,13 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#050816]/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 shadow-lg shadow-cyan-500/20">
-            <BrainCircuit className="h-5 w-5 text-white" />
-          </div>
+          <Image
+            src="/logo.png"
+            alt="Sweety Text Sentiment Analysis Logo"
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-xl object-cover shadow-lg shadow-cyan-500/20 border border-slate-700/60"
+          />
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold tracking-wide text-white">

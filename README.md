@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="Sweety Text Sentiment Analysis Logo" width="160" />
+</p>
+
 # Sweety Text Sentiment Analysis
 
 **Live Demo (GitHub Pages):** https://navee-dev1821-maker.github.io/real-time-ai-sentiment-analyzer/  
