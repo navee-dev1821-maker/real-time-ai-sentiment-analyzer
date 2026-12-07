@@ -30,6 +30,7 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
+backend/data/
 
 # Logs & OS files
 *.log

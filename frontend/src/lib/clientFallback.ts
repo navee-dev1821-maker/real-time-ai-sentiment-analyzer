@@ -8,6 +8,7 @@ import type {
   SystemStatus,
   UserProfile,
 } from "@/types/sentiment";
+import { buildStructuredEntry, upsertStructuredEntry } from "@/lib/datasetCollector";
 
 const STORAGE_KEY = "cs_b_g11_local_records_v1";
 const USERS_KEY = "cs_b_g11_local_users_v1";
@@ -672,6 +673,7 @@ export function analyzeTextClientSide(
   };
 
   saveLocalRecord(record);
+  upsertStructuredEntry(buildStructuredEntry(record, false));
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("cs_b_g11_local_sentiment", { detail: record }));
   }

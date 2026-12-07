@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { History, Search, Trash2 } from "lucide-react";
+import { Download, History, Search, Trash2 } from "lucide-react";
 import { SentimentBadge } from "@/components/SentimentBadge";
 import { api } from "@/lib/api";
+import {
+  downloadStructuredDatasetCSV,
+  downloadStructuredDatasetJSON,
+} from "@/lib/datasetCollector";
 import type { SentimentResult } from "@/types/sentiment";
 
 export default function HistoryPage() {
@@ -44,14 +48,34 @@ export default function HistoryPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
-          <History className="h-6 w-6 text-cyan-400" />
-          Analysis History
-        </h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Searchable & filterable PostgreSQL audit trail ({total} total records).
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
+            <History className="h-6 w-6 text-cyan-400" />
+            Analysis History
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            Searchable &amp; filterable audit trail ({total} total records).
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => downloadStructuredDatasetCSV()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-cyan-300 hover:border-cyan-500/50 transition"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Dataset CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadStructuredDatasetJSON()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500/50 transition"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export JSON
+          </button>
+        </div>
       </div>
 
       <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3">

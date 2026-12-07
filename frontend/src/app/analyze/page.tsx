@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Globe, Sparkles } from "lucide-react";
+import { CheckCircle2, Download, Globe, Sparkles } from "lucide-react";
 import { SentimentBadge } from "@/components/SentimentBadge";
 import { api } from "@/lib/api";
-import type { SentimentResult } from "@/types/sentiment";
+import {
+  buildStructuredEntry,
+  downloadStructuredDatasetCSV,
+  type PrimaryEmotion,
+  type StructuredDatasetEntry,
+} from "@/lib/datasetCollector";
+import type { SentimentLabel, SentimentResult } from "@/types/sentiment";
 
 const SAMPLE_TEXTS = [
   {
@@ -37,6 +43,8 @@ export default function TextAnalyzePage() {
   const [text, setText] = useState(SAMPLE_TEXTS[0].text);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SentimentResult | null>(null);
+  const [datasetEntry, setDatasetEntry] = useState<StructuredDatasetEntry | null>(null);
+  const [verifiedSaved, setVerifiedSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleAnalyze = async (e: React.FormEvent) => {
@@ -44,14 +52,24 @@ export default function TextAnalyzePage() {
     if (!text.trim()) return;
     setLoading(true);
     setError(null);
+    setVerifiedSaved(false);
     try {
       const res = await api.analyzeText(text, "text_analyzer_page");
       setResult(res);
+      setDatasetEntry(buildStructuredEntry(res, false));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Analysis failed.");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyFeedback = async () => {
+    if (!datasetEntry) return;
+    const verified: StructuredDatasetEntry = { ...datasetEntry, verified: true };
+    setDatasetEntry(verified);
+    await api.collectDatasetEntry(verified);
+    setVerifiedSaved(true);
   };
 
   return (
@@ -164,6 +182,88 @@ export default function TextAnalyzePage() {
                   ))}
                 </div>
               </div>
+
+              {datasetEntry && (
+                <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-cyan-300">
+                      Structured Dataset Feedback
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      {datasetEntry.script_type} • intensity {datasetEntry.intensity}/5
+                      {datasetEntry.has_negation ? " • negation" : ""}
+                      {datasetEntry.has_emoji_slang ? " • emoji/slang" : ""}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <select
+                      value={datasetEntry.sentiment}
+                      onChange={(e) =>
+                        setDatasetEntry({
+                          ...datasetEntry,
+                          sentiment: e.target.value as SentimentLabel,
+                        })
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] text-white"
+                    >
+                      <option value="Positive">Positive</option>
+                      <option value="Negative">Negative</option>
+                      <option value="Neutral">Neutral</option>
+                    </select>
+                    <select
+                      value={datasetEntry.primary_emotion}
+                      onChange={(e) =>
+                        setDatasetEntry({
+                          ...datasetEntry,
+                          primary_emotion: e.target.value as PrimaryEmotion,
+                        })
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] text-white"
+                    >
+                      <option value="Joy">Joy</option>
+                      <option value="Anger">Anger</option>
+                      <option value="Sadness">Sadness</option>
+                      <option value="Fear">Fear</option>
+                      <option value="Surprise">Surprise</option>
+                      <option value="Neutral">Neutral</option>
+                    </select>
+                    <select
+                      value={datasetEntry.intensity}
+                      onChange={(e) =>
+                        setDatasetEntry({
+                          ...datasetEntry,
+                          intensity: Number(e.target.value) as 1 | 2 | 3 | 4 | 5,
+                        })
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] text-white"
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          Intensity {n}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleVerifyFeedback}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30 transition"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {verifiedSaved ? "Verified & Saved!" : "Verify & Save Label"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadStructuredDatasetCSV()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-500/50 transition"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export Dataset CSV
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

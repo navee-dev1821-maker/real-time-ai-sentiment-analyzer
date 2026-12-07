@@ -17,6 +17,12 @@ import {
   getLocalSystemStatus,
   localAuth,
 } from "@/lib/clientFallback";
+import {
+  buildStructuredEntry,
+  getStructuredDataset,
+  upsertStructuredEntry,
+  type StructuredDatasetEntry,
+} from "@/lib/datasetCollector";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
@@ -67,15 +73,19 @@ async function withFallback<T>(fn: () => Promise<T>, fallback: () => T | Promise
 }
 
 export const api = {
-  analyzeText: (text: string, source = "manual_input") =>
-    withFallback(
+  analyzeText: async (text: string, source = "manual_input") => {
+    const res = await withFallback(
       () =>
         request<SentimentResult>("/analyze/text", {
           method: "POST",
           body: JSON.stringify({ text, source }),
         }),
       () => analyzeTextClientSide(text, source)
-    ),
+    );
+    const entry = buildStructuredEntry(res, false);
+    upsertStructuredEntry(entry);
+    return res;
+  },
 
   analyzeCSV: (file: File, textColumn = "text") => {
     const formData = new FormData();
@@ -169,5 +179,24 @@ export const api = {
 
   getMe: () => request<UserProfile>("/auth/me"),
 
+  collectDatasetEntry: (entry: StructuredDatasetEntry) => {
+    upsertStructuredEntry(entry);
+    return withFallback(
+      () =>
+        request<StructuredDatasetEntry>("/dataset/collect", {
+          method: "POST",
+          body: JSON.stringify(entry),
+        }),
+      () => entry
+    );
+  },
+
+  getDatasetRecords: () =>
+    withFallback(
+      () => request<StructuredDatasetEntry[]>("/dataset/records"),
+      () => getStructuredDataset()
+    ),
+
   getPdfReportUrl: () => `${API_BASE_URL}/reports/pdf`,
+  getDatasetCsvUrl: () => `${API_BASE_URL}/dataset/export/csv`,
 };
